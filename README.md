@@ -65,6 +65,23 @@ The next reviewer reads this before reviewing. They can still override — but m
 
 **Result:** Zero accidental overrides across 12 pass-2/3 reviews.
 
+## Roadmap
+
+This experiment answered the first question — now we want to stress-test the findings:
+
+### More passes
+- **Find the saturation point.** Our 3-pass curve was flat (12 → +13 → +13 new bugs per pass). Run 5–7 pass chains to find where the curve actually bends — or whether it ever does.
+- **Test 4+ model chains.** Add a fourth model (e.g., Gemini, Grok) to see if diversity benefits keep scaling.
+
+### Different domains
+- **Hardware / embedded code** — do model blind spots shift when the domain is register manipulation, timing, and memory-mapped I/O?
+- **Security-focused review** — feed known-vulnerable code (e.g., OWASP Juice Shop, CWE examples) where ground truth exists, and measure detection rate per chain order.
+- **Large codebases** — scale from a single 400-line file to multi-file projects (1K–10K+ lines) to test whether handoff protocols hold under real-world complexity.
+
+### Benchmarks & ground truth
+- **Run against labeled datasets** (e.g., AACR-Bench, Defects4J) where the bugs are known — move from "how many bugs did we find?" to "what percentage of real bugs did each chain catch?"
+- **Cost / token tracking per chain** — measure ROI so teams can decide which permutations are worth the spend.
+
 ## Related Work
 
 - [kind-prompting-research](https://github.com/SuitCatClub/kind-prompting-research) — does prompt tone affect model output? (same research program, different question)
