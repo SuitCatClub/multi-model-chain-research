@@ -87,8 +87,8 @@ The next reviewer reads this before reviewing. They can still override — but m
 ### Phase 1: Chain order (✅ complete)
 Does the order of models in a sequential review chain affect outcomes? **Yes.** Sonnet→Opus→GPT-5 wins. Model diversity beats model quality. Pass 3 still finds new bugs. See [REPORT.md](REPORT.md).
 
-### Phase 2: Saturation depth (🔄 in progress)
-Extend the winning chain (s-o-g) to 14 passes. Find where the discovery curve actually flattens — or whether it ever does. Our 3-pass data showed a flat curve (12 → +13 → +13 new bugs per pass), which was surprising.
+### Phase 2: Saturation depth (✅ complete)
+Extended the winning chain (s-o-g) to 14 passes. **40 bugs found total** — original bugs saturate at pass 10-11, but incomplete-fix bugs form a second wave through pass 13. Key finding: **fixes create new bug surface** (propagation gaps). Human predicted saturation at 11-12 — correct. See [REPORT-PHASE2.md](REPORT-PHASE2.md).
 
 ### Phase 3: Warm onboarding × chain order
 **Does prompt style interact with chain position?** A 2×6 factorial experiment:
