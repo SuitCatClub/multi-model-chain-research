@@ -1,117 +1,124 @@
-# multi-model-chain-research
+# Multi-Model Chain Review Research
 
-**Does the order of AI models in a sequential review chain affect what bugs are found?**
+**Does running multiple AI models in sequence — each reading the prior reviewer's notes — find more bugs than any single model alone? And when does it stop working?**
 
-An empirical experiment: 3 models × 6 permutations × 3 passes = 18 reviews of the same codebase, with structured handoffs between each pass.
+Two experiments so far: 6-permutation chain ordering (18 reviews) and 14-pass saturation depth (14 reviews). 40 unique bugs found in a ~500-line Python file that had already been reviewed 4 times.
 
-## The Question
+## Phase 1: Does Order Matter? (✅ Complete)
 
-When multiple AI models review code sequentially (each reading the prior reviewer's notes), does:
-- The **order** matter?
-- The **handoff protocol** prevent accidental overrides?
-- A **third reviewer** still find new bugs?
-- Each model have **blind spots** the others cover?
+3 models × 6 permutations × 3 passes = **18 sequential reviews** of the same codebase, with structured handoffs.
 
-## Key Findings
+| Result | Data |
+|--------|------|
+| Unique bugs found | **38** |
+| Accidental overrides | **0** (handoff protocol works) |
+| Best chain | Sonnet → Opus → GPT-5 (10 fixed, 12 total) |
+| Pass 3 still productive? | **Yes** — 13 bugs found only in pass 3 |
+| Model diversity vs quality | **Diversity wins** — every model removal loses unique bugs |
 
-| Finding | Evidence |
-|---------|----------|
-| **38 unique bugs** found across 6 chains | From a tool already reviewed 4× prior |
-| **Order matters** — Sonnet→Opus→GPT-5 wins | 10 fixed, 12 total (best of 6 permutations) |
-| **Zero accidental overrides** across 12 handoff passes | "Deliberately Left Alone" section is the key innovation |
-| **Pass 3 found 13 new bugs** | Including security and crash bugs — not diminishing returns |
-| **Every model removal loses unique bugs** | No two models share a blind spot |
-| **Model diversity > model quality** | Running 3 different models beats running 1 model 3× |
+**Model signatures:**
+- **GPT-5.4:** 95% decisiveness, finds crashes and config gaps, position-invariant, non-deterministic (two runs find different bugs)
+- **Sonnet 4.6:** Widest vision (20 bugs total), best when first, flags uncertainty honestly (57% fix rate)
+- **Opus 4.6:** Finds systemic/architectural bugs nobody else sees, catches regressions from prior passes
 
-## Models Tested
+Full analysis: [REPORT.md](REPORT.md)
 
-| Model | Role | Signature |
-|-------|------|-----------|
-| GPT-5.4 | The Doer | 95% decisiveness, finds crashes, position-invariant |
-| Claude Sonnet 4.6 | The Scout | Widest vision (20 bugs), 57% decisiveness, best when first |
-| Claude Opus 4.6 | The Architect | Finds systemic bugs nobody else sees, catches regressions |
+## Phase 2: When Does It Stop? (✅ Complete)
 
-### Onboarding
+Extended the winning chain (Sonnet → Opus → GPT-5, repeating) to **14 passes**. The question: where does the discovery curve flatten?
 
-All 18 chain passes used **default prompting** — no warm onboarding or personality shaping. Each model received identical, neutral instructions: review the code, follow the handoff protocol, write structured notes.
+### The Answer: Pass 10-11
 
-This was deliberate. The experiment isolates **model order** as the variable. Adding warm-v4 onboarding (see [kind-prompting-research](https://github.com/SuitCatClub/kind-prompting-research)) would introduce a confound — we wouldn't know if results came from ordering or prompt style.
+```
+Pass:  1   2   3   4   5   6   7   8   9  10  11  12  13  14
+Bugs:  4   2   5   4   3   5   2   2   4   5   0   3   1   0
+       ████████████████████████████  ████████  ↑   ████  █
+       ← steady production →  dip → bounce    1st      tail
+                                               zero
+```
 
-The **pre-experiment** baseline reviews (before the chain experiment began) did use mixed onboarding:
+**40 total bugs** across 14 passes. First zero at pass 11 (Opus), confirmed at pass 14.
 
-| Pre-experiment pass | Model | Onboarding |
-|---------------------|-------|------------|
-| 1 | Claude Sonnet 4.6 | Default (cold) |
-| 2 | Claude Sonnet 4.6 | Warm v4 |
-| 3 | Claude Opus 4.6 | Warm v4 |
-| 4 | GPT-5.4 | Permissive ("find anything, don't hold back") |
+### The Key Finding: Fixes Create New Bug Surface
 
-A follow-up experiment combining chain ordering × onboarding style would test whether warm prompting amplifies or dampens the model specialization patterns we found.
+The raw count hides three distinct curves:
+
+| Type | Count | Description |
+|------|-------|-------------|
+| **Original bugs** | 31 (77%) | Bugs in the starting code |
+| **Incomplete-fix bugs** | 8 (20%) | Same class as a prior fix, missed location |
+| **Regressions** | 1 (3%) | Directly introduced by a prior pass's change |
+
+Original bugs exhaust around pass 10. But **incomplete-fix bugs form a second wave** starting at pass 8 — when prior fixes create new surface area that later passes catch:
+
+- Pass 6 fixed hostname matching in one function → Pass 8 caught the same bug in two other functions
+- Pass 4 fixed null-value handling for Reddit → Pass 10 found the same pattern unfixed in GitHub and HuggingFace APIs
+- Pass 5 added an exception handler with an incomplete tuple → Pass 13 caught the missing `AttributeError`
+
+This mirrors real development teams: each fix creates a chance for incomplete propagation.
+
+### Model Behavior at Depth
+
+| Model | Avg bugs (passes 1-6) | Avg bugs (passes 7-14) | First zero | Style at depth |
+|-------|----------------------|----------------------|------------|----------------|
+| GPT-5 | 5.0 | 3.5 | Never (found 3 at pass 12) | Relentless — always finds *something* |
+| Opus | 2.5 | 0.5 | Pass 11 | Knows when to say "clean" |
+| Sonnet | 4.0 | 3.0 | Pass 14 (only 1 at pass 13) | Thorough, slows down gracefully |
+
+Each model has its **own saturation curve**. Opus exhausts first (deepest but narrowest remaining surface). GPT-5 keeps finding edge cases longer due to non-determinism.
+
+Full analysis with three decomposed curves: [REPORT-PHASE2.md](REPORT-PHASE2.md)
+
+## The Handoff Protocol
+
+The innovation that makes sequential chains work. Each reviewer writes structured notes:
+
+1. **Changes Made** — what and why
+2. **Deliberately Left Alone** — what they saw but chose not to fix, with reasoning
+3. **Disagreements** — if overriding a prior pass, why
+4. **Uncertain** — what felt off but wasn't actionable
+
+The next reviewer reads this before reviewing. Result: **zero accidental overrides** across 26 handoff passes (12 in Phase 1 + 14 in Phase 2).
+
+## Models & Onboarding
+
+| Model | Version | Tier |
+|-------|---------|------|
+| GPT-5.4 | Standard | via Copilot CLI |
+| Claude Sonnet 4.6 | Standard | via Copilot CLI |
+| Claude Opus 4.6 | Premium | via Copilot CLI |
+
+All chain passes used **default prompting** — no warm onboarding or personality shaping. Each model received identical neutral instructions. This isolates **model order** as the only variable.
 
 ## Repo Structure
 
 ```
-├── README.md              ← you are here
-├── REPORT.md              ← full analysis (8 sections, all data tables)
-├── METHOD.md              ← experiment design, handoff protocol, prompts used
-├── chains/                ← raw experiment data
-│   ├── g-s-o/             ← GPT5 → Sonnet → Opus
-│   │   ├── fetch_page.py  ← final state after 3 passes
-│   │   └── handoff.md     ← all 3 pass notes
-│   ├── g-o-s/             ← GPT5 → Opus → Sonnet
-│   ├── s-g-o/             ← Sonnet → GPT5 → Opus
-│   ├── s-o-g/             ← Sonnet → Opus → GPT5 ★ winner
-│   ├── o-g-s/             ← Opus → GPT5 → Sonnet
-│   └── o-s-g/             ← Opus → Sonnet → GPT5
-├── original/              ← the unmodified fetch_page.py before any chain
-└── data/                  ← structured data for analysis
-    └── bugs.csv           ← all 77 bug observations across 18 passes
+├── README.md                ← you are here
+├── REPORT.md                ← Phase 1 full analysis
+├── REPORT-PHASE2.md         ← Phase 2 full analysis (three decomposed curves)
+├── METHOD.md                ← experiment design, handoff protocol, prompts
+├── chains/                  ← Phase 1 raw data (6 permutations × 3 passes)
+│   ├── g-s-o/               ← GPT5 → Sonnet → Opus
+│   ├── s-o-g/               ← Sonnet → Opus → GPT5 ★ winner
+│   └── ...                  ← 4 more permutations
+├── extended/                ← Phase 2 raw data (14 passes, s-o-g chain)
+├── original/                ← unmodified fetch_page.py before any review
+└── data/                    ← structured CSV data for analysis
 ```
-
-## The Handoff Protocol
-
-The key innovation that made sequential chains work:
-
-Each reviewer writes a `handoff.md` with:
-1. **Changes Made** — what and why
-2. **Deliberately Left Alone** — what they saw but chose not to fix, with reasoning
-3. **Disagreements** — if they overrode a prior pass, why
-4. **Uncertain** — what felt off but wasn't actionable
-
-The next reviewer reads this before reviewing. They can still override — but must do so consciously, not accidentally.
-
-**Result:** Zero accidental overrides across 12 pass-2/3 reviews.
 
 ## Roadmap
 
-### Phase 1: Chain order (✅ complete)
-Does the order of models in a sequential review chain affect outcomes? **Yes.** Sonnet→Opus→GPT-5 wins. Model diversity beats model quality. Pass 3 still finds new bugs. See [REPORT.md](REPORT.md).
-
-### Phase 2: Saturation depth (✅ complete)
-Extended the winning chain (s-o-g) to 14 passes. **40 bugs found total** — original bugs saturate at pass 10-11, but incomplete-fix bugs form a second wave through pass 13. Key finding: **fixes create new bug surface** (propagation gaps). Human predicted saturation at 11-12 — correct. See [REPORT-PHASE2.md](REPORT-PHASE2.md).
-
 ### Phase 3: Warm onboarding × chain order
-**Does prompt style interact with chain position?** A 2×6 factorial experiment:
-- **Factor A:** Onboarding style — default (cold) vs [warm-v4](https://github.com/SuitCatClub/kind-prompting-research) (kind prompting with personality shaping)
-- **Factor B:** Chain order — all 6 permutations
-
-Questions to answer:
-- Does warm prompting make Sonnet more decisive (currently 57% vs GPT-5's 95%)?
-- Does it change Opus's architectural focus or make it more/less likely to flag vs fix?
-- Does warm-first vs cold-first affect the tone cascade through the handoff chain?
-- Is there an interaction between onboarding style and position sensitivity (Sonnet is position-sensitive, GPT-5 is not)?
-
-This directly bridges our two research tracks: [kind-prompting-research](https://github.com/SuitCatClub/kind-prompting-research) (prompt tone) and this repo (chain ordering).
+Does prompt style interact with chain position? A 2×6 factorial combining [kind-prompting-research](https://github.com/SuitCatClub/kind-prompting-research) (tone) with chain ordering. Key question: does warm prompting shift the saturation curve left (fewer passes needed)?
 
 ### Phase 4: Different domains
-- **Hardware / embedded code** — do model blind spots shift when the domain is register manipulation, timing, and memory-mapped I/O?
-- **Security-focused review** — feed known-vulnerable code (e.g., OWASP Juice Shop, CWE examples) where ground truth exists, and measure detection rate per chain order.
-- **Large codebases** — scale from a single 400-line file to multi-file projects (1K–10K+ lines) to test whether handoff protocols hold under real-world complexity.
+Hardware/embedded code, security-focused review (known-vulnerable code), large multi-file codebases.
 
 ### Phase 5: Benchmarks & ground truth
-- **Run against labeled datasets** (e.g., AACR-Bench, Defects4J) where the bugs are known — move from "how many bugs did we find?" to "what percentage of real bugs did each chain catch?"
-- **Cost / token tracking per chain** — measure ROI so teams can decide which permutations are worth the spend.
-- **Test 4+ model chains** — add a fourth model (e.g., Gemini, Grok) to see if diversity benefits keep scaling.
+Labeled datasets (AACR-Bench, Defects4J) for detection rate measurement. Cost/token tracking. 4+ model chains.
+
+### Phase 6: Test infrastructure
+Mock server reproducing all 40 bug scenarios for regression testing. Real URL smoke tests. Each test maps to a bug ID from the chain reviews.
 
 ## Related Work
 
