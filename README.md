@@ -31,6 +31,23 @@ When multiple AI models review code sequentially (each reading the prior reviewe
 | Claude Sonnet 4.6 | The Scout | Widest vision (20 bugs), 57% decisiveness, best when first |
 | Claude Opus 4.6 | The Architect | Finds systemic bugs nobody else sees, catches regressions |
 
+### Onboarding
+
+All 18 chain passes used **default prompting** — no warm onboarding or personality shaping. Each model received identical, neutral instructions: review the code, follow the handoff protocol, write structured notes.
+
+This was deliberate. The experiment isolates **model order** as the variable. Adding warm-v4 onboarding (see [kind-prompting-research](https://github.com/SuitCatClub/kind-prompting-research)) would introduce a confound — we wouldn't know if results came from ordering or prompt style.
+
+The **pre-experiment** baseline reviews (before the chain experiment began) did use mixed onboarding:
+
+| Pre-experiment pass | Model | Onboarding |
+|---------------------|-------|------------|
+| 1 | Claude Sonnet 4.6 | Default (cold) |
+| 2 | Claude Sonnet 4.6 | Warm v4 |
+| 3 | Claude Opus 4.6 | Warm v4 |
+| 4 | GPT-5.4 | Permissive ("find anything, don't hold back") |
+
+A follow-up experiment combining chain ordering × onboarding style would test whether warm prompting amplifies or dampens the model specialization patterns we found.
+
 ## Repo Structure
 
 ```
