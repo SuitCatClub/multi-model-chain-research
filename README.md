@@ -96,6 +96,7 @@ All chain passes used **default prompting** — no warm onboarding or personalit
 ├── README.md                ← you are here
 ├── REPORT.md                ← Phase 1 full analysis
 ├── REPORT-PHASE2.md         ← Phase 2 full analysis (three decomposed curves)
+├── CROSS-MODEL-ANALYSIS.md  ← Quantitative insights mined from SQL
 ├── METHOD.md                ← experiment design, handoff protocol, prompts
 ├── chains/                  ← Phase 1 raw data (6 permutations × 3 passes)
 │   ├── g-s-o/               ← GPT5 → Sonnet → Opus
