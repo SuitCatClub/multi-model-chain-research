@@ -84,20 +84,34 @@ The next reviewer reads this before reviewing. They can still override — but m
 
 ## Roadmap
 
-This experiment answered the first question — now we want to stress-test the findings:
+### Phase 1: Chain order (✅ complete)
+Does the order of models in a sequential review chain affect outcomes? **Yes.** Sonnet→Opus→GPT-5 wins. Model diversity beats model quality. Pass 3 still finds new bugs. See [REPORT.md](REPORT.md).
 
-### More passes
-- **Find the saturation point.** Our 3-pass curve was flat (12 → +13 → +13 new bugs per pass). Run 5–7 pass chains to find where the curve actually bends — or whether it ever does.
-- **Test 4+ model chains.** Add a fourth model (e.g., Gemini, Grok) to see if diversity benefits keep scaling.
+### Phase 2: Saturation depth (🔄 in progress)
+Extend the winning chain (s-o-g) to 14 passes. Find where the discovery curve actually flattens — or whether it ever does. Our 3-pass data showed a flat curve (12 → +13 → +13 new bugs per pass), which was surprising.
 
-### Different domains
+### Phase 3: Warm onboarding × chain order
+**Does prompt style interact with chain position?** A 2×6 factorial experiment:
+- **Factor A:** Onboarding style — default (cold) vs [warm-v4](https://github.com/SuitCatClub/kind-prompting-research) (kind prompting with personality shaping)
+- **Factor B:** Chain order — all 6 permutations
+
+Questions to answer:
+- Does warm prompting make Sonnet more decisive (currently 57% vs GPT-5's 95%)?
+- Does it change Opus's architectural focus or make it more/less likely to flag vs fix?
+- Does warm-first vs cold-first affect the tone cascade through the handoff chain?
+- Is there an interaction between onboarding style and position sensitivity (Sonnet is position-sensitive, GPT-5 is not)?
+
+This directly bridges our two research tracks: [kind-prompting-research](https://github.com/SuitCatClub/kind-prompting-research) (prompt tone) and this repo (chain ordering).
+
+### Phase 4: Different domains
 - **Hardware / embedded code** — do model blind spots shift when the domain is register manipulation, timing, and memory-mapped I/O?
 - **Security-focused review** — feed known-vulnerable code (e.g., OWASP Juice Shop, CWE examples) where ground truth exists, and measure detection rate per chain order.
 - **Large codebases** — scale from a single 400-line file to multi-file projects (1K–10K+ lines) to test whether handoff protocols hold under real-world complexity.
 
-### Benchmarks & ground truth
+### Phase 5: Benchmarks & ground truth
 - **Run against labeled datasets** (e.g., AACR-Bench, Defects4J) where the bugs are known — move from "how many bugs did we find?" to "what percentage of real bugs did each chain catch?"
 - **Cost / token tracking per chain** — measure ROI so teams can decide which permutations are worth the spend.
+- **Test 4+ model chains** — add a fourth model (e.g., Gemini, Grok) to see if diversity benefits keep scaling.
 
 ## Related Work
 
