@@ -1,0 +1,74 @@
+# multi-model-chain-research
+
+**Does the order of AI models in a sequential review chain affect what bugs are found?**
+
+An empirical experiment: 3 models × 6 permutations × 3 passes = 18 reviews of the same codebase, with structured handoffs between each pass.
+
+## The Question
+
+When multiple AI models review code sequentially (each reading the prior reviewer's notes), does:
+- The **order** matter?
+- The **handoff protocol** prevent accidental overrides?
+- A **third reviewer** still find new bugs?
+- Each model have **blind spots** the others cover?
+
+## Key Findings
+
+| Finding | Evidence |
+|---------|----------|
+| **38 unique bugs** found across 6 chains | From a tool already reviewed 4× prior |
+| **Order matters** — Sonnet→Opus→GPT-5 wins | 10 fixed, 12 total (best of 6 permutations) |
+| **Zero accidental overrides** across 12 handoff passes | "Deliberately Left Alone" section is the key innovation |
+| **Pass 3 found 13 new bugs** | Including security and crash bugs — not diminishing returns |
+| **Every model removal loses unique bugs** | No two models share a blind spot |
+| **Model diversity > model quality** | Running 3 different models beats running 1 model 3× |
+
+## Models Tested
+
+| Model | Role | Signature |
+|-------|------|-----------|
+| GPT-5.4 | The Doer | 95% decisiveness, finds crashes, position-invariant |
+| Claude Sonnet 4.6 | The Scout | Widest vision (20 bugs), 57% decisiveness, best when first |
+| Claude Opus 4.6 | The Architect | Finds systemic bugs nobody else sees, catches regressions |
+
+## Repo Structure
+
+```
+├── README.md              ← you are here
+├── REPORT.md              ← full analysis (8 sections, all data tables)
+├── METHOD.md              ← experiment design, handoff protocol, prompts used
+├── chains/                ← raw experiment data
+│   ├── g-s-o/             ← GPT5 → Sonnet → Opus
+│   │   ├── fetch_page.py  ← final state after 3 passes
+│   │   └── handoff.md     ← all 3 pass notes
+│   ├── g-o-s/             ← GPT5 → Opus → Sonnet
+│   ├── s-g-o/             ← Sonnet → GPT5 → Opus
+│   ├── s-o-g/             ← Sonnet → Opus → GPT5 ★ winner
+│   ├── o-g-s/             ← Opus → GPT5 → Sonnet
+│   └── o-s-g/             ← Opus → Sonnet → GPT5
+├── original/              ← the unmodified fetch_page.py before any chain
+└── data/                  ← structured data for analysis
+    └── bugs.csv           ← all 77 bug observations across 18 passes
+```
+
+## The Handoff Protocol
+
+The key innovation that made sequential chains work:
+
+Each reviewer writes a `handoff.md` with:
+1. **Changes Made** — what and why
+2. **Deliberately Left Alone** — what they saw but chose not to fix, with reasoning
+3. **Disagreements** — if they overrode a prior pass, why
+4. **Uncertain** — what felt off but wasn't actionable
+
+The next reviewer reads this before reviewing. They can still override — but must do so consciously, not accidentally.
+
+**Result:** Zero accidental overrides across 12 pass-2/3 reviews.
+
+## Related Work
+
+- [kind-prompting-research](https://github.com/SuitCatClub/kind-prompting-research) — does prompt tone affect model output? (same research program, different question)
+
+## License
+
+MIT
