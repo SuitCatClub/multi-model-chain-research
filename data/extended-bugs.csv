@@ -1,0 +1,41 @@
+bug_id,pass_found,model,bug_type,category,description
+crawl-delay-first,1,Sonnet,original,logic,Full crawl-delay sleep before first request
+hf-datasets-guard,1,Sonnet,original,logic,datasets/ URL mis-routed to models API
+html-entity-title,1,Sonnet,original,output,HTML entities not decoded in title
+import-base64,1,Sonnet,original,hygiene,Redundant base64 import
+bogus-json-decode,2,Opus,original,crash,JSONDecodeError on non-JSON body with JSON content-type
+timeout-zero,2,Opus,original,crash,--timeout 0 zeros all httpx timeout components
+json-html-format,3,GPT-5,original,output,JSON wrapped in markdown fences for --format html
+negative-delay,3,GPT-5,original,crash,--delay accepts negative values
+playwright-proxy-auth,3,GPT-5,original,security,Playwright not parsing credentialed proxy URLs
+reddit-nonthread,3,GPT-5,original,output,Reddit API shortcut misfires on non-thread pages
+ssl-playwright-propagation,3,GPT-5,original,security,SSL verify=False not passed to Playwright
+selftext-none,4,Sonnet,original,crash,dict.get None: selftext AttributeError on link posts
+author-none,4,Sonnet,original,output,dict.get None: author renders as u/None
+description-language-none,4,Sonnet,original,output,dict.get None: GitHub description/language as None
+tags-none,4,Sonnet,original,crash,dict.get None: HF tags TypeError on null
+comment-data-loss,5,Opus,original,logic,Comment parse failure discards post data
+comment-author-none,5,Opus,original,output,dict.get None: comment author as u/None
+proxy-env-case,5,Opus,original,edge-case,Playwright only checks uppercase proxy env vars
+extractor-crashes,6,GPT-5,original,crash,trafilatura/markdownify exceptions unhandled
+github-unencoded,6,GPT-5,original,logic,GitHub API path/ref params not URL-encoded
+host-userinfo,6,GPT-5,original,logic,URL userinfo breaks host matching
+reddit-root-json,6,GPT-5,original,edge-case,Bare reddit.com/ becomes reddit.com.json
+unbounded-crawl-delay,6,GPT-5,original,security,Hostile robots.txt can stall indefinitely
+title-subreddit-none,7,Sonnet,original,output,dict.get None: title/subreddit
+main-output-write,7,Sonnet,original,crash,OSError on file write unhandled
+github-netloc,8,Opus,incomplete-fix,logic,Pass 6 fix not propagated to _try_github
+hf-netloc,8,Opus,incomplete-fix,logic,Pass 6 fix not propagated to _try_huggingface
+github-subpages,9,GPT-5,original,output,Issue/PR/tree URLs return repo metadata
+hf-nested-pages,9,GPT-5,original,output,Model/dataset subpages return root metadata
+delay-nan-inf,9,GPT-5,original,crash,--delay nan/inf: traceback or hang
+file-scheme-playwright,9,GPT-5,original,security,file:// URLs reach Playwright
+hf-downloads-null,10,Sonnet,incomplete-fix,output,Pass 4 null fix not propagated to HF downloads
+hf-likes-null,10,Sonnet,incomplete-fix,output,Pass 4 null fix not propagated to HF likes
+hf-model-id-null,10,Sonnet,incomplete-fix,output,Pass 4 null fix not propagated to HF model_id
+github-fullname-null,10,Sonnet,incomplete-fix,output,Pass 4 null fix not propagated to GH full_name/html_url
+github-stars-forks-null,10,Sonnet,incomplete-fix,output,Pass 4 null fix not propagated to GH stars/forks
+trafilatura-text-txt,12,GPT-5,original,crash,trafilatura expects txt not text
+json-primitives,12,GPT-5,original,output,Bare JSON primitives misformatted as HTML
+ipv6-proxy,12,GPT-5,incomplete-fix,edge-case,Pass 3 proxy config missing IPv6 brackets
+comment-except-attributeerror,13,Sonnet,regression,logic,Pass 5 inner except missing AttributeError
